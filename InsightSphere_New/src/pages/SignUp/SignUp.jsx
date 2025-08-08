@@ -24,16 +24,27 @@ const Signup = () => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
     try {
-      const response = await api.post("/auth/register", formData);
+      const response = await api.post(
+        "/auth/register",
+        JSON.stringify(formData),
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("user", JSON.stringify(response.data.user));
       toast.success("Registration successful!");
       navigate("/");
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.detail || "Registration failed");
-      toast.error(err.response?.data?.detail || "Registration failed");
+      const detail = err.response?.data?.detail || "Registration failed";
+      setError(detail);
+      toast.error(detail);
     } finally {
       setLoading(false);
     }
@@ -51,7 +62,10 @@ const Signup = () => {
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600">
           Or{" "}
-          <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500">
+          <Link
+            to="/login"
+            className="font-medium text-blue-600 hover:text-blue-500"
+          >
             sign in to your existing account
           </Link>
         </p>
@@ -66,7 +80,10 @@ const Signup = () => {
           )}
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="username"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Username
               </label>
               <div className="mt-1">
@@ -84,7 +101,10 @@ const Signup = () => {
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Email address
               </label>
               <div className="mt-1">
@@ -103,7 +123,10 @@ const Signup = () => {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Password
               </label>
               <div className="mt-1">
@@ -122,7 +145,10 @@ const Signup = () => {
             </div>
 
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="name"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Full Name
               </label>
               <div className="mt-1">
@@ -140,7 +166,10 @@ const Signup = () => {
             </div>
 
             <div>
-              <label htmlFor="country" className="block text-sm font-medium text-gray-700">
+              <label
+                htmlFor="country"
+                className="block text-sm font-medium text-gray-700"
+              >
                 Country
               </label>
               <div className="mt-1">

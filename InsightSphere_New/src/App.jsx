@@ -11,10 +11,16 @@ import Signup from "./pages/SignUp/SignUp";
 import ProfilePage from "./pages/ProfilePage/ProfilePage";
 import NotificationPage from "./pages/NotificationPage/NotificationPage";
 import { Toaster } from "react-hot-toast";
-import {ToastContainer} from 'react-toastify'
+import {ToastContainer} from 'react-toastify';
+import heartbeatService from './services/heartbeatService';
 
 const App = () => {
- // Zustand hook
+  // Initialize heartbeat service
+  React.useEffect(() => {
+    // The heartbeat service will auto-start after page load
+    console.log('App initialized - Heartbeat service will start automatically');
+  }, []);
+
   return (
     <>
       <Toaster/>

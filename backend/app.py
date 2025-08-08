@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Insight Sphere API", description="AI-powered news aggregator API")
 
 origins = [
+    "http://localhost:5173",
     "https://insight-sphere.netlify.app",
     # Add more origins if needed.
 ]

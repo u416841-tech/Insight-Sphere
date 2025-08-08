@@ -1,30 +1,38 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
-import api from '../../services/api';
+import { Search, Grid3X3, Newspaper } from 'lucide-react';
+import api, { newsApi } from '../../services/api';
+import NewsCard from '../../components/NewsCard/NewsCard';
+import { cleanHtmlTags } from '../../utils/textUtils';
 
 function CategoriesPage() {
-  // State for categories and news articles.
   const [categories, setCategories] = useState([]);
   const [newsArticles, setNewsArticles] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [isLoadingNews, setIsLoadingNews] = useState(false);
+  const [user, setUser] = useState(null);
 
-  // On mount, fetch categories.
   useEffect(() => {
     fetchCategories();
+    checkAuth();
   }, []);
 
-  // Fetch categories from the backend.
+  const checkAuth = () => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      setUser(JSON.parse(localStorage.getItem('user')));
+    }
+  };
+
   const fetchCategories = async () => {
     try {
       setIsLoadingCategories(true);
       const response = await api.get('/news/categories');
       console.log('Categories response:', response.data);
       
-      // The API might return an array of objects or an array of strings.
       const categoriesData = Array.isArray(response.data)
         ? response.data
         : response.data.categories;
@@ -43,19 +51,16 @@ function CategoriesPage() {
     }
   };
 
-  // Normalize categories so that each category is an object with id, name, and description.
   const normalizedCategories = categories.map((category) =>
     typeof category === 'string'
       ? { id: category, name: category, description: '' }
       : category
   );
 
-  // Filter categories based on the search query.
   const filteredCategories = normalizedCategories.filter((category) =>
     (category.name || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Fetch news articles for a given category.
   const fetchNewsByCategory = async (categoryId) => {
     try {
       setIsLoadingNews(true);
@@ -69,14 +74,25 @@ function CategoriesPage() {
     }
   };
 
-  // Handle category click: set the selected category and load its news.
   const handleCategoryClick = (category) => {
     setSelectedCategory(category);
     fetchNewsByCategory(category.id);
   };
 
-  // Returns a background image URL based on the category name.
-  // For example, it uses Unsplash's dynamic image endpoint with specific queries.
+  const handleSaveNews = async (article) => {
+    if (!user) {
+      toast.error('Please login to save news!');
+      return;
+    }
+    try {
+      await newsApi.saveArticle({ url: article.url, articleId: article.id || article._id });
+      toast.success('Article saved successfully!');
+    } catch (error) {
+      toast.error('Failed to save article');
+      console.error(error);
+    }
+  };
+
   const getCategoryBackground = (name) => {
     const lowerName = name.toLowerCase();
     if (lowerName.includes('politics'))
@@ -91,120 +107,137 @@ function CategoriesPage() {
       return "url('https://source.unsplash.com/500x300/?technology')";
     if (lowerName.includes('health'))
       return "url('https://source.unsplash.com/500x300/?health')";
-    // Default background
     return "url('https://source.unsplash.com/500x300/?news')";
   };
 
   return (
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mb-8 text-center max-w-3xl mx-auto"
-      >
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4">News Categories</h1>
-        <div className="relative max-w-md mx-auto">
-          <input
-            type="text"
-            placeholder="Search categories..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full p-2 sm:p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
-          />
-        </div>
-      </motion.div>
-
-      {/* Categories List */}
-      {isLoadingCategories ? (
-        <div className="flex items-center justify-center min-h-[50vh]">
-          <div className="text-lg sm:text-xl">Loading categories...</div>
-        </div>
-      ) : (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-8"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-16"
         >
-          {filteredCategories.map((category, index) => (
-            <motion.div
-              key={index}
-              onClick={() => handleCategoryClick(category)}
-              whileHover={{ scale: 1.03 }}
-              className="bg-white rounded-lg shadow-md hover:shadow-xl transform hover:scale-105 transition-all duration-300 cursor-pointer"
-              style={{
-                backgroundImage: getCategoryBackground(category.name),
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }}
-            >
-              <div className="p-6 bg-white bg-opacity-50 rounded-lg">
-                <h2 className="text-2xl font-semibold text-gray-800 mb-4">{category.name}</h2>
-                <p className="text-gray-600 mb-4">
-                  {category.description || 'Explore more news in this category.'}
-                </p>
-                <p className="inline-block text-blue-600 hover:text-blue-800 font-medium">
-                  Explore More &rarr;
-                </p>
-              </div>
-            </motion.div>
-          ))}
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 mb-6">
+            News Categories
+          </h1>
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-8">
+            Explore news by category and discover stories that matter to you
+          </p>
+          
+          {/* Search Bar */}
+          <div className="relative max-w-md mx-auto">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Search categories..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-4 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base bg-white shadow-sm"
+            />
+          </div>
         </motion.div>
-      )}
 
-      {/* News Articles Section */}
-      {selectedCategory && (
-        <div className="mt-8">
-          <motion.h2
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="text-xl sm:text-2xl md:text-3xl font-bold mb-6"
+        {/* Categories Grid */}
+        {isLoadingCategories ? (
+          <div className="flex items-center justify-center min-h-[50vh]">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <div className="text-xl text-gray-600">Loading categories...</div>
+            </div>
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mb-16"
           >
-            News in "{selectedCategory.name}"
-          </motion.h2>
-          {isLoadingNews ? (
-            <div className="flex items-center justify-center min-h-[200px]">
-              <p className="text-lg">Loading news...</p>
+            {filteredCategories.map((category, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                onClick={() => handleCategoryClick(category)}
+                whileHover={{ scale: 1.02, y: -5 }}
+                className="group bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer overflow-hidden border border-gray-100"
+                style={{
+                  backgroundImage: getCategoryBackground(category.name),
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
+              >
+                <div className="relative h-48 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end">
+                  <div className="p-6 text-white">
+                    <h2 className="text-2xl font-bold mb-2">{category.name}</h2>
+                    <p className="text-gray-200 text-sm mb-4">
+                      {category.description || 'Explore more news in this category.'}
+                    </p>
+                    <div className="flex items-center space-x-2 text-blue-200 group-hover:text-blue-100 transition-colors">
+                      <span className="font-medium">Explore More</span>
+                      <Grid3X3 className="w-4 h-4" />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+
+        {/* News Articles Section */}
+        {selectedCategory && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-16"
+          >
+            <div className="flex items-center space-x-4 mb-8">
+              <div className="w-1 h-8 bg-gradient-to-b from-blue-600 to-purple-600 rounded-full"></div>
+              <h2 className="text-3xl sm:text-4xl font-bold text-gray-900">
+                News in "{selectedCategory.name}"
+              </h2>
             </div>
-          ) : newsArticles && newsArticles.length > 0 ? (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
-            >
-              {newsArticles.map((news) => (
-                <motion.div
-                  key={news._id || news.id}
-                  whileHover={{ scale: 1.02 }}
-                  className="p-4 sm:p-6 border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 bg-white"
-                >
-                  <h3 className="text-lg sm:text-xl font-semibold mb-2 line-clamp-2">{news.title}</h3>
-                  <p className="text-gray-700 mb-3 text-sm sm:text-base line-clamp-3">
-                    {news.description || 'No description available'}
-                  </p>
-                  <p className="text-xs sm:text-sm text-gray-500 mb-3">
-                    {new Date(news.published_at).toLocaleString()}
-                  </p>
-                  {news.url && (
-                    <a 
-                      href={news.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-blue-600 hover:text-blue-800 hover:underline text-sm sm:text-base inline-block"
-                    >
-                      Read more
-                    </a>
-                  )}
-                </motion.div>
-              ))}
-            </motion.div>
-          ) : (
-            <div className="text-center py-8">
-              <p className="text-gray-500 text-lg">No news found for this category.</p>
-            </div>
-          )}
-        </div>
-      )}
+            
+            {isLoadingNews ? (
+              <div className="flex items-center justify-center min-h-[200px]">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                  <div className="text-xl text-gray-600">Loading news...</div>
+                </div>
+              </div>
+            ) : newsArticles && newsArticles.length > 0 ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
+              >
+                {newsArticles.map((news, index) => (
+                  <NewsCard
+                    key={news._id || news.id || index}
+                    article={news}
+                    index={index}
+                    onSave={handleSaveNews}
+                    showSaveButton={!!user}
+                  />
+                ))}
+              </motion.div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-center py-16"
+              >
+                <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Newspaper className="w-12 h-12 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No news found</h3>
+                <p className="text-gray-600">No articles available for this category at the moment.</p>
+              </motion.div>
+            )}
+          </motion.div>
+        )}
+      </div>
     </div>
   );
 }

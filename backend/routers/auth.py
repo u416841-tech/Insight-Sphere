@@ -1,11 +1,12 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, List
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from database.mongodb import get_database
 from models.user import UserInDB, UserResponse, UserUpdate, RegisterResponse, UserCreate
+from pydantic import BaseModel
 
 router = APIRouter()
 
@@ -159,3 +160,99 @@ async def change_password(
         {"$set": {"hashed_password": get_password_hash(new_password), "updated_at": datetime.utcnow()}}
     )
     return {"detail": "Password updated successfully"}
+
+# Saved Articles Endpoints
+@router.get("/saved-articles")
+async def get_saved_articles(
+    current_user: UserInDB = Depends(get_current_active_user),
+    page: int = Query(1, ge=1),
+    limit: int = Query(30, ge=1, le=100)
+):
+    """Get user's saved articles with pagination"""
+    try:
+        db = await get_database()
+        
+        # Get user's saved article URLs
+        user = await db.users.find_one({"username": current_user.username})
+        saved_urls = user.get("saved", [])
+        
+        if not saved_urls:
+            return {
+                "articles": [],
+                "total": 0,
+                "page": page,
+                "limit": limit,
+                "total_pages": 0
+            }
+        
+        # Calculate pagination
+        skip = (page - 1) * limit
+        total = len(saved_urls)
+        total_pages = (total + limit - 1) // limit
+        
+        # Get paginated URLs
+        paginated_urls = saved_urls[skip:skip + limit]
+        
+        # Fetch articles by URLs
+        articles = []
+        for url in paginated_urls:
+            article = await db.news.find_one({"url": url})
+            if article:
+                articles.append(article)
+        
+        return {
+            "articles": articles,
+            "total": total,
+            "page": page,
+            "limit": limit,
+            "total_pages": total_pages
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/saved-articles/{article_id}")
+async def remove_saved_article(
+    article_id: str,
+    current_user: UserInDB = Depends(get_current_active_user)
+):
+    """Remove an article from user's saved list"""
+    try:
+        db = await get_database()
+        
+        # Find the article to get its URL
+        article = await db.news.find_one({"_id": article_id})
+        if not article:
+            raise HTTPException(status_code=404, detail="Article not found")
+        
+        # Remove from user's saved list
+        result = await db.users.update_one(
+            {"username": current_user.username},
+            {"$pull": {"saved": article["url"]}}
+        )
+        
+        if result.modified_count == 0:
+            raise HTTPException(status_code=404, detail="Article not found in saved list")
+        
+        # Decrement save count on article
+        await db.news.update_one(
+            {"_id": article_id},
+            {"$inc": {"save_count": -1}}
+        )
+        
+        return {"detail": "Article removed from saved list"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Health check endpoint for heartbeat service
+@router.get("/health")
+async def health_check():
+    """Health check endpoint for heartbeat service"""
+    return {
+        "status": "healthy",
+        "timestamp": datetime.utcnow().isoformat(),
+        "service": "insightsphere-api"
+    }

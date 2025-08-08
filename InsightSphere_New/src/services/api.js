@@ -1,11 +1,11 @@
 import axios from 'axios';
 
-const API_URL = '';
+const API_URL = 'http://localhost:8000/api/';
 
 const api = axios.create({
   baseURL: API_URL,
   headers: {
-    "Content-Type": "application/x-www-form-urlencoded"
+    "Content-Type": "application/json"
   },
 });
 
@@ -37,6 +37,27 @@ export const newsApi = {
 
   getCategories: async () => {
     const response = await api.get('/news/categories');
+    return response.data;
+  },
+
+  getTrending: async (params = {}) => {
+    const response = await api.get('/news/trending', { params });
+    return response.data;
+  },
+
+  getSummary: async ({ articleId, url }) => {
+    const params = {};
+    if (articleId) params.articleId = articleId;
+    if (url) params.url = url;
+    const response = await api.get('/news/summary', { params });
+    return response.data;
+  },
+
+  saveArticle: async ({ articleId, url }) => {
+    const payload = {};
+    if (articleId) payload.articleId = articleId;
+    if (url) payload.url = url;
+    const response = await api.post('/news/save', payload);
     return response.data;
   },
 };

@@ -25,6 +25,56 @@ class NewsProcessor:
         """Get list of available news categories"""
         return self.categories
 
+    def summarize_text(self, text: str, max_sentences: int = 3) -> str:
+        """Create a concise extractive summary of the provided text.
+
+        Uses a simple frequency-based scoring with spaCy tokenization and stop word filtering,
+        then selects the top-scoring sentences while preserving original order.
+        """
+        if not text:
+            return ""
+
+        # Tokenize into sentences
+        sentences: List[str] = nltk.sent_tokenize(text)
+        if len(sentences) <= max_sentences:
+            return " ".join(sentences)
+
+        # Build word frequency (exclude stopwords and punctuation)
+        doc = self.nlp(text)
+        word_frequencies: Dict[str, float] = {}
+        for token in doc:
+            if token.is_stop or token.is_punct or token.is_space:
+                continue
+            lemma = token.lemma_.lower().strip()
+            if not lemma:
+                continue
+            word_frequencies[lemma] = word_frequencies.get(lemma, 0) + 1.0
+
+        if not word_frequencies:
+            return " ".join(sentences[:max_sentences])
+
+        # Normalize frequencies
+        max_freq = max(word_frequencies.values())
+        for word in list(word_frequencies.keys()):
+            word_frequencies[word] = word_frequencies[word] / max_freq
+
+        # Score sentences
+        sentence_scores: Dict[int, float] = {}
+        for idx, sent in enumerate(sentences):
+            sent_doc = self.nlp(sent)
+            score = 0.0
+            for token in sent_doc:
+                lemma = token.lemma_.lower().strip()
+                score += word_frequencies.get(lemma, 0.0)
+            # Slightly penalize overly long sentences
+            length_penalty = max(1.0, len(sent.split()) / 25.0)
+            sentence_scores[idx] = score / length_penalty
+
+        # Select top sentences by score but keep original order
+        top_indices = sorted(sorted(sentence_scores, key=sentence_scores.get, reverse=True)[:max_sentences])
+        summary_sentences = [sentences[i] for i in top_indices]
+        return " ".join(summary_sentences)
+
     def extract_entities(self, text: str) -> List[Dict[str, str]]:
         """Extract named entities from text"""
         doc = self.nlp(text)
