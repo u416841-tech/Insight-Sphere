@@ -2,7 +2,7 @@ name: Keep Render Awake
 
 on:
   schedule:
-    - cron: '* * * * *'  # every minute UTC
+    - cron: '* * * * *' # every minute UTC
 
 jobs:
   ping:
