@@ -1,10 +1,10 @@
 import React from 'react';
-import prathameshImg from '../../assets/prathamesh-img.jpeg';
+import prathameshImg from '../../assets/pfp.jpeg';
 
 const About = () => {
   // Define only one member object
   const member = { 
-    name: 'Prathamesh A. Ranade', 
+    name: 'Tanmay Sonar', 
     role: 'BackEnd Developer', 
     image: prathameshImg, 
     href: "https://www.linkedin.com/in/prathmesh-ranade-13a42b265/" 
