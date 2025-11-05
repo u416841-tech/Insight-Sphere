@@ -96,10 +96,7 @@ InsightSphere/
 ### Installation  
 
 1. **Clone the repository**  
-    ```bash
-    git clone https://github.com/Prathmesh00007/InsightSphere---AI-Based-News-Aggregator.git
-    cd InsightSphere---AI-Based-News-Aggregator
-    ```
+  
 
 2. **Install & bootstrap backend**  
     ```bash
